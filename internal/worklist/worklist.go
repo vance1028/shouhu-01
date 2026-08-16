@@ -2,7 +2,9 @@
 //
 // Going through one frame can put more frames on the list: naming a strictly
 // protected animal calls for a cross check of the neighbouring posts in the same
-// hour.
+// hour. The walk therefore has to keep going while the list is still growing,
+// which a range over the list cannot do — range settles on the length it started
+// with and never looks at anything appended after that.
 package worklist
 
 import (
@@ -122,8 +124,11 @@ func (r Round) Complete() bool {
 	return r.Left == 0
 }
 
-// Walk goes through the frames on the list, putting the cross checks that going
-// through them calls for onto the list as it goes.
+// Walk goes through every frame on the list, including the cross checks that going
+// through the earlier ones put there.
+//
+// The list is walked by index rather than by range, because the body appends to
+// the very list it is walking and those additions have to be walked too.
 func (s *Service) Walk(warden string) (Round, error) {
 	if warden == "" {
 		return Round{}, errs.New(errs.CodeNoWarden, "walk: nobody signed for it")
@@ -140,7 +145,8 @@ func (s *Service) Walk(warden string) (Round, error) {
 		queued[item.SightingID] = true
 	}
 
-	for _, item := range list {
+	for i := 0; i < len(list); i++ {
+		item := list[i]
 		if err := s.store.ReviewSighting(item.SightingID, item.Reason); err != nil {
 			return round, err
 		}
