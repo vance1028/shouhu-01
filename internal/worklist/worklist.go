@@ -140,7 +140,13 @@ func (s *Service) Walk(warden string) (Round, error) {
 		queued[item.SightingID] = true
 	}
 
-	for _, item := range list {
+	// Walk the list by index, not by range: going through a frame can append the
+	// cross checks it calls for onto the list, and those have to be walked in the
+	// same round. A range loop fixes the length once at the top, so anything
+	// appended while it runs would never be reached. Reading len(list) afresh each
+	// step lets the walk reach what it itself put on the list.
+	for i := 0; i < len(list); i++ {
+		item := list[i]
 		if err := s.store.ReviewSighting(item.SightingID, item.Reason); err != nil {
 			return round, err
 		}
